@@ -1,0 +1,8 @@
+# Every app on the device must be built with this same table.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000
+otadata,  data, ota,     0xe000,   0x2000
+launcher, app,  factory, 0x10000,  0x100000
+app0,     app,  ota_0,   0x110000, 0xf0000
+app1,     app,  ota_1,   0x200000, 0xf0000
+app2,     app,  ota_2,   0x2f0000, 0xf0000

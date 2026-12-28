@@ -1,0 +1,12 @@
+menu "ESP Bootloader (app switching)"
+
+    rsource "bootloader_components/esp_bootloader_guard/Kconfig"
+
+    config ESP_BOOTLOADER_BLE
+        bool "Receive apps over BLE"
+        depends on BT_NIMBLE_ENABLED && BT_NIMBLE_ROLE_PERIPHERAL
+        default y
+        help
+            Builds esp_bootloader::startBleTransfer(), a NimBLE service that receives app images.
+
+endmenu

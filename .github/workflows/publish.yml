@@ -1,0 +1,53 @@
+name: Publish
+
+# Push a tag such as v0.1.0 to test, upload to the ESP Component Registry and create a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must match idf_component.yml
+        run: |
+          version=$(sed -n 's/^version: *"\(.*\)"$/\1/p' idf_component.yml)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but idf_component.yml says $version."
+            exit 1
+          fi
+
+  test:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  registry:
+    name: Upload to the ESP Component Registry
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # signs in to the registry without a stored secret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: espressif/upload-components-ci-action@v2.2.1
+        with:
+          components: "esp_bootloader: ."
+          namespace: ${{ github.repository_owner }}
+
+  release:
+    name: Create the GitHub release
+    needs: registry
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
