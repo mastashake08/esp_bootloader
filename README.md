@@ -206,3 +206,7 @@ git tag v0.1.0 && git push origin v0.1.0
 ```
 
 The publish workflow tests the tag, uploads it to the registry and creates a GitHub release.
+
+## License
+
+[MIT](LICENSE)
