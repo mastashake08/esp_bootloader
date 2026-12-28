@@ -1,0 +1,4 @@
+dependencies:
+  mastashake08/esp_bootloader:
+    version: "*"
+    override_path: "../../.."
