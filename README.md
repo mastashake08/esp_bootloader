@@ -86,13 +86,21 @@ CONFIG_BOOTLOADER_CUSTOM_RESERVE_RTC_SIZE=0x18
 
 ### 4. In the launcher only: add the bootloader guard
 
-Add one line to the project's `CMakeLists.txt`, between `include()` and `project()`:
+In the project's `CMakeLists.txt`, add the middle line:
 
 ```cmake
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(BOOTLOADER_EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/managed_components/esp_bootloader/bootloader_components" APPEND)
 project(my_launcher)
 ```
+
+Then create `bootloader_components/guard/CMakeLists.txt` with this line:
+
+```cmake
+idf_component_register(REQUIRES esp_bootloader_guard)
+```
+
+If the guard is missing from the flashed bootloader, a warning in the log says so.
 
 Flash the launcher with `idf.py flash`: it brings the bootloader and the partition table. Install apps over BLE. Running `idf.py flash` in an app's project would overwrite the launcher.
 

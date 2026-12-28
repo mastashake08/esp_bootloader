@@ -7,6 +7,7 @@
 #include "bootloader_common.h"
 #include "esp_bootloader/guard_record.h"
 #include "esp_ipc.h"
+#include "esp_log.h"
 
 static_assert(CONFIG_BOOTLOADER_CUSTOM_RESERVE_RTC_SIZE >= sizeof(esp_bootloader_guard_record_t),
               "Set CONFIG_BOOTLOADER_CUSTOM_RESERVE_RTC_SIZE to 0x18 or more");
@@ -33,7 +34,17 @@ void onCore0(void (*function)(void *), void *arg)
 
 void reset()
 {
-    onCore0([](void *) { esp_bootloader_guard_set(record(), 0, 0, ESP_BOOTLOADER_GUARD_NO_SLOT); }, nullptr);
+    bool ran = false;
+    onCore0(
+        [](void *out) {
+            *static_cast<bool *>(out) = esp_bootloader_guard_valid(record());
+            esp_bootloader_guard_set(record(), 0, 0, ESP_BOOTLOADER_GUARD_NO_SLOT);
+        },
+        &ran);
+    if (!ran) {
+        // The guard writes a record on every start.
+        ESP_LOGW("esp_bootloader", "CONFIG_ESP_BOOTLOADER_GUARD is on, but the flashed bootloader has no guard");
+    }
 }
 
 int trippedSlot()

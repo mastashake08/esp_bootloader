@@ -10,7 +10,6 @@ The BLE tests also need `pip install -r test/device/requirements.txt`: Bumble st
 import asyncio
 import json
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -22,7 +21,7 @@ import app_loader  # noqa: E402
 
 BUILD = Path(sys.argv.pop(1)) if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else HERE / "build"
 SLOT_0 = 0x110000
-FLASH_SIZE = "4MB"
+FLASH_SIZE = 4 * 1024 * 1024
 
 
 class Device:
@@ -38,15 +37,13 @@ class Device:
         self.hci_socket = Path(self._directory.name) / "hci"
         files = json.loads((BUILD / "flasher_args.json").read_text())["flash_files"]
         self.image = (BUILD / "device_test.bin").read_bytes()
-        arguments = [part for offset, name in files.items() for part in (offset, str(BUILD / name))]
+        contents = bytearray(b"\xff" * FLASH_SIZE)
+        parts = [(int(offset, 0), (BUILD / name).read_bytes()) for offset, name in files.items()]
         if not self._empty:
-            arguments += [hex(SLOT_0), str(BUILD / "device_test.bin")]
-        subprocess.run(
-            [sys.executable, "-m", "esptool", "--chip", "esp32", "merge-bin", "--pad-to-size", FLASH_SIZE]
-            + ["--flash-size", FLASH_SIZE, "-o", str(flash), *arguments],
-            check=True,
-            stdout=subprocess.DEVNULL,
-        )
+            parts.append((SLOT_0, self.image))
+        for offset, data in parts:
+            contents[offset : offset + len(data)] = data
+        flash.write_bytes(contents)
         self._qemu = await asyncio.create_subprocess_exec(
             "qemu-system-xtensa", "-M", "esp32", "-m", "4M", "-display", "none", "-monitor", "none",
             "-drive", f"file={flash},if=mtd,format=raw",
@@ -146,6 +143,7 @@ class SwitchingTest(unittest.IsolatedAsyncioTestCase):
             await device.boots(-1)
             device.type("launch 0")
             await device.boots(0)
+            self.assertNotIn("bootloader has no guard", device.log)
             self.assertEqual(await device.run("confirm"), "ESP_OK")
             for _ in range(3):
                 device.type("crash")
