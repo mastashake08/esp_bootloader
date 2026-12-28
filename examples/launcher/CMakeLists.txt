@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
-# Adds the guard to the second-stage bootloader. Only the project that flashes the bootloader needs this.
+# Tells the bootloader build where the guard is; bootloader_components/guard pulls it in. Only the project that
+# flashes the bootloader needs this.
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../bootloader_components")
     set(guard_dir "${CMAKE_CURRENT_LIST_DIR}/../../bootloader_components")
 else()

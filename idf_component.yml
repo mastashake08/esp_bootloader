@@ -1,5 +1,6 @@
 version: "0.1.0"
 description: Keep several apps in flash on an ESP32, switch between them, and install new ones over BLE.
+license: MIT
 url: https://github.com/mastashake08/esp_bootloader
 repository: https://github.com/mastashake08/esp_bootloader.git
 issues: https://github.com/mastashake08/esp_bootloader/issues

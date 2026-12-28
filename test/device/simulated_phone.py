@@ -30,12 +30,12 @@ class DeviceRadio(Controller):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._buffer_size = 27
-        self._credits = 0
+        self._credits = self._total_credits = 0
         self._waiting = collections.deque()
 
     def on_hci_host_buffer_size_command(self, command):
         self._buffer_size = command.host_acl_data_packet_length
-        self._credits = command.host_total_num_acl_data_packets
+        self._credits = self._total_credits = command.host_total_num_acl_data_packets
         return super().on_hci_host_buffer_size_command(command)
 
     def on_hci_host_number_of_completed_packets_command(self, command):
@@ -50,6 +50,12 @@ class DeviceRadio(Controller):
                 status=0, connection_handle=command.connection_handle, version=12, manufacturer_name=0xFFFF, subversion=0
             )
         )
+
+    def on_le_disconnected(self, connection, reason):
+        # The host discards what it had, and does not report those packets as completed.
+        self._waiting.clear()
+        self._credits = self._total_credits
+        super().on_le_disconnected(connection, reason)
 
     def send_hci_packet(self, packet):
         if not isinstance(packet, HCI_AclDataPacket):

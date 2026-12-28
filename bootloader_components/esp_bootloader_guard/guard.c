@@ -29,6 +29,13 @@ static const char *TAG = "guard";
 
 void bootloader_after_init(void)
 {
+    /* After a power loss, ESP-IDF clears this memory later in the boot, and the record with it. Do it now
+     * instead, which counts the first start twice in ESP-IDF's own reboot counter. That counter is 0 only
+     * while the memory is not valid. */
+    if (bootloader_common_get_rtc_retain_mem_reboot_counter() == 0) {
+        bootloader_common_update_rtc_retain_mem(NULL, true);
+    }
+
     esp_bootloader_guard_record_t *record =
         (esp_bootloader_guard_record_t *)bootloader_common_get_rtc_retain_mem()->custom;
 
