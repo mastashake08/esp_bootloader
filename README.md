@@ -50,12 +50,10 @@ Every project on the device, the launcher as well as the apps, needs steps 1 to 
 
 ### 1. Add the component
 
-Until it is published in the ESP Component Registry, add it from GitHub in `main/idf_component.yml`:
+In the project folder, add it from the [ESP Component Registry](https://components.espressif.com/components/mastashake08/esp_bootloader):
 
-```yaml
-dependencies:
-  esp_bootloader:
-    git: https://github.com/mastashake08/esp_bootloader.git
+```sh
+idf.py add-dependency "mastashake08/esp_bootloader^0.1.0"
 ```
 
 ### 2. Use one partition table
@@ -205,7 +203,7 @@ Then, for each version, change `version` in `idf_component.yml`, commit, and pus
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-The publish workflow tests the tag, uploads it to the registry and creates a GitHub release.
+The publish workflow tests the tag, uploads it to the registry and creates a GitHub release. You can also create the tag by making a release on GitHub, and the workflow then keeps that release.
 
 ## License
 
