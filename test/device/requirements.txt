@@ -1,0 +1,2 @@
+# Pinned: simulated_phone.py extends the internals of its controller.
+bumble==0.0.236

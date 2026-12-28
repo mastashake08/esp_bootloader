@@ -4,7 +4,7 @@
     idf.py -C test/device build
     python test/device/run.py [build directory]
 
-The BLE tests also need `pip install bumble`, which stands in for the radio and the phone.
+The BLE tests also need `pip install -r test/device/requirements.txt`: Bumble stands in for the radio and the phone.
 """
 
 import asyncio
@@ -186,7 +186,7 @@ class BleTest(unittest.IsolatedAsyncioTestCase):
         try:
             import bumble  # noqa: F401
         except ImportError:
-            self.skipTest("needs `pip install bumble`")
+            self.skipTest("needs `pip install -r test/device/requirements.txt`")
 
     async def test_install_and_launch_with_a_pin(self):
         from bumble.core import ProtocolError

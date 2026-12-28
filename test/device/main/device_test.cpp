@@ -12,6 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
+#include "soc/timer_group_reg.h"
 
 using namespace esp_bootloader;
 
@@ -93,6 +94,9 @@ void run(char *line)
 extern "C" void app_main()
 {
     ESP_ERROR_CHECK(nvs_flash_init());
+    // A restart resets the timers of a real chip. QEMU leaves them running, and an esp_timer alarm that goes off
+    // during the next start crashes it before there is a handler. Any app that uses esp_timer shows this.
+    ESP_ERROR_CHECK(esp_register_shutdown_handler([] { REG_CLR_BIT(TIMG_INT_ENA_TIMERS_REG(0), TIMG_LACT_INT_ENA); }));
     printf("READY slot=%d launcher=%d\n", runningSlot(), isLauncher());
     char line[64];
     size_t length = 0;

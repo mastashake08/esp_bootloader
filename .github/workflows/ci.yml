@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    name: Protocol tests
+    # Branches of this repository are tested on push. This leaves pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S test/host -B build
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+
+  device-tests:
+    name: Emulator tests (ESP-IDF ${{ matrix.idf }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    container: espressif/idf:${{ matrix.idf }}
+    strategy:
+      fail-fast: false
+      matrix:
+        idf: [v5.5.7, v6.1.1]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C test/device set-target esp32 build
+      - name: Test
+        timeout-minutes: 15
+        run: |
+          . "$IDF_PATH/export.sh"
+          pip install -r test/device/requirements.txt
+          python test/device/run.py
+
+  examples:
+    name: Examples (${{ matrix.target }}, ESP-IDF ${{ matrix.idf }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    container: espressif/idf:${{ matrix.idf }}
+    strategy:
+      fail-fast: false
+      matrix:
+        idf: [v5.5.7, v6.1.1]
+        target: [esp32, esp32s3, esp32c3, esp32c6]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C examples/launcher set-target ${{ matrix.target }} build
+          idf.py -C examples/hello_app set-target ${{ matrix.target }} build
